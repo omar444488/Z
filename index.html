@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z - لعبة الكتابة السريعة</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Orbitron', 'Segoe UI', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #000000 0%, #1a0033 50%, #000000 100%);
+            color: #00ffcc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            overflow-y: auto;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 4rem;
+            background: linear-gradient(to right, #00ffcc, #0099ff, #ff00ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px #00ffcc, 0 0 60px #0099ff;
+            letter-spacing: 3px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+        
+        .subtitle {
+            font-size: 1.3rem;
+            color: #00ffcc;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px #00ffcc;
+            letter-spacing: 2px;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 30px #00ffcc, inset 0 0 20px rgba(0, 255, 204, 0.1);
+            border: 2px solid #00ffcc;
+            background: linear-gradient(135deg, #000011 0%, #001122 100%);
+        }
+        
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #00ffcc 0%, #0099ff 100%);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px #00ffcc;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 30px #00ffcc, 0 0 40px #0099ff;
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 10px;
+            background: rgba(0, 255, 204, 0.1);
+            padding: 20px 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+            justify-content: center;
+            border: 1px solid #00ffcc;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
+        }
+        
+        .stat-item {
+            text-align: center;
+            min-width: 90px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #00ffcc;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #00ffcc;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .instructions {
+            background: rgba(0, 255, 204, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+            border: 1px solid #00ffcc;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+        }
+        
+        .instructions h2 {
+            color: #00ffcc;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px #00ffcc;
+            text-align: center;
+        }
+        
+        .instructions p {
+            margin-bottom: 12px;
+            line-height: 1.6;
+            font-size: 1rem;
+            color: #00ffcc;
+            text-align: center;
+        }
+        
+        .word-display {
+            font-size: 1.5rem;
+            text-align: center;
+            margin: 15px 0;
+            color: #00ffcc;
+            font-weight: bold;
+            min-height: 45px;
+            text-shadow: 0 0 15px #00ffcc;
+            letter-spacing: 2px;
+        }
+        
+        .current-word {
+            font-size: 2rem;
+            color: #ff00ff;
+            text-shadow: 0 0 20px #ff00ff;
+            font-weight: 900;
+        }
+        
+        .game-over, .game-won, .level-complete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .game-over h2, .game-won h2, .level-complete h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #ff00ff;
+            text-shadow: 0 0 30px #ff00ff;
+        }
+        
+        .game-over p, .game-won p, .level-complete p {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            color: #00ffcc;
+        }
+        
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: #00ffcc;
+            border-radius: 50%;
+            animation: float 20s infinite linear;
+            box-shadow: 0 0 10px #00ffcc;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) translateX(100px);
+                opacity: 0;
+            }
+        }
+        
+        .scroll-indicator {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background: rgba(0, 255, 204, 0.2);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid #00ffcc;
+            box-shadow: 0 0 20px #00ffcc;
+        }
+        
+        .scroll-indicator:hover {
+            background: rgba(0, 255, 204, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .scroll-indicator.up {
+            top: 25px;
+            bottom: auto;
+        }
+        
+        .scroll-indicator svg {
+            width: 24px;
+            height: 24px;
+            fill: #00ffcc;
+        }
+        
+        .typing-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .level-indicator {
+            font-size: 1.5rem;
+            color: #0099ff;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px #0099ff;
+        }
+        
+        .glow-text {
+            text-shadow: 0 0 10px currentColor;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+    
+    <div class="scroll-indicator up" id="scroll-up">
+        <svg viewBox="0 0 24 24">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path>
+        </svg>
+    </div>
+    
+    <div class="scroll-indicator" id="scroll-down">
+        <svg viewBox="0 0 24 24">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"></path>
+        </svg>
+    </div>
+    
+    <input type="text" class="typing-input" id="typing-input" autocomplete="off">
+    
+    <div class="container">
+        <header>
+            <h1>Z</h1>
+            <p class="subtitle">اللعبة الأسطورية للكتابة السريعة</p>
+        </header>
+        
+        <div class="word-display">
+            الكلمة الحالية: <span class="current-word" id="current-word"></span>
+        </div>
+        
+        <div class="game-container">
+            <div id="game-canvas"></div>
+            
+            <div class="game-over hidden" id="game-over">
+                <h2>انتهت المعركة!</h2>
+                <p>دمرت <span id="final-score">0</span> مركبة معادية</p>
+                <button class="btn" id="restart-btn">معركة جديدة</button>
+            </div>
+            
+            <div class="game-won hidden" id="game-won">
+                <h2>النصر!</h2>
+                <p>لقد هزمت جميع الأعداء!</p>
+                <p>النتيجة النهائية: <span id="total-score">0</span></p>
+                <button class="btn" id="restart-game-btn">بداية جديدة</button>
+            </div>
+            
+            <div class="level-complete hidden" id="level-complete">
+                <h2>مرحلة مكتملة!</h2>
+                <p class="level-indicator">المرحلة <span id="completed-level">1</span> اكتملت</p>
+                <p>النقاط: <span id="level-score">0</span></p>
+                <button class="btn" id="next-level-btn">المرحلة التالية</button>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="score">0</div>
+                <div class="stat-label">النقاط</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="level">1</div>
+                <div class="stat-label">المرحلة</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="lives">5</div>
+                <div class="stat-label">الطاقة</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="accuracy">100%</div>
+                <div class="stat-label">الدقة</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="enemies-remaining">0</div>
+                <div class="stat-label">المتبقي</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" id="start-btn">بدء المعركة</button>
+            <button class="btn" id="pause-btn">إيقاف</button>
+        </div>
+        
+        <div class="instructions">
+            <h2>طريقة اللعب</h2>
+            <p>1. اكتب الكلمات الظاهرة فوق المركبات المعادية</p>
+            <p>2. سيتم إطلاق طلقة نارية مع كل حرف تكتبه</p>
+            <p>3. المركبة تتدمر عند إكمال الكلمة كاملة</p>
+            <p>4. استخدم مفاتيح الأسهم للتحكم بالطائرة</p>
+            <p>5. كل مرحلة تكون أكثر تحدياً من سابقتها</p>
+        </div>
+    </div>
+
+    <script>
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 100;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                const left = Math.random() * 100;
+                const delay = Math.random() * 20;
+                const duration = 15 + Math.random() * 15;
+                
+                particle.style.left = `${left}%`;
+                particle.style.animationDelay = `${delay}s`;
+                particle.style.animationDuration = `${duration}s`;
+                
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        function setupScrollButtons() {
+            const scrollUp = document.getElementById('scroll-up');
+            const scrollDown = document.getElementById('scroll-down');
+            
+            scrollUp.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            
+            scrollDown.addEventListener('click', () => {
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            setupScrollButtons();
+            
+            let game;
+            let player, enemies, bullets, cursors;
+            let enemyWords = [];
+            let score = 0;
+            let level = 1;
+            let lives = 5;
+            let accuracy = 100;
+            let totalTyped = 0;
+            let correctTyped = 0;
+            let gameStarted = false;
+            let gamePaused = false;
+            let enemySpeed = 20;
+            let spawnRate = 2500;
+            let lastSpawnTime = 0;
+            let currentWordText;
+            let typingInput;
+            let enemiesToSpawn = 8;
+            let enemiesSpawned = 0;
+            let enemiesDestroyed = 0;
+            
+            const levelSettings = {
+                1: { enemies: 8, speed: 20, spawnRate: 2500, lives: 5 },
+                2: { enemies: 12, speed: 25, spawnRate: 2200, lives: 5 },
+                3: { enemies: 16, speed: 30, spawnRate: 1900, lives: 5 },
+                4: { enemies: 20, speed: 35, spawnRate: 1600, lives: 4 },
+                5: { enemies: 24, speed: 40, spawnRate: 1300, lives: 4 },
+                6: { enemies: 28, speed: 45, spawnRate: 1100, lives: 4 },
+                7: { enemies: 32, speed: 50, spawnRate: 900, lives: 3 },
+                8: { enemies: 36, speed: 55, spawnRate: 700, lives: 3 },
+                9: { enemies: 40, speed: 60, spawnRate: 500, lives: 3 },
+                10: { enemies: 45, speed: 65, spawnRate: 400, lives: 3 }
+            };
+            
+            const wordLists = {
+                1: ['house', 'car', 'book', 'tree', 'water', 'sun', 'moon', 'star', 'bird', 'fish', 
+                    'door', 'window', 'table', 'chair', 'phone', 'music', 'flower', 'river', 'mountain', 'cloud'],
+                2: ['garden', 'school', 'friend', 'family', 'travel', 'summer', 'winter', 'spring', 'autumn', 
+                    'orange', 'banana', 'coffee', 'pencil', 'notebook', 'guitar', 'piano', 'camera', 'bicycle', 'garden'],
+                3: ['universe', 'adventure', 'beautiful', 'mysterious', 'celebrate', 'chocolate', 'elephant', 
+                    'butterfly', 'dinosaur', 'restaurant', 'television', 'basketball', 'volleyball', 'hamburger', 'sandwich'],
+                4: ['creativity', 'imagination', 'technology', 'education', 'happiness', 'butterfly', 'adventure', 
+                    'chocolate', 'elephant', 'restaurant', 'basketball', 'hamburger', 'sandwich', 'universe'],
+                5: ['extraordinary', 'magnificent', 'spectacular', 'wonderful', 'fantastic', 'incredible', 
+                    'brilliant', 'excellent', 'amazing', 'beautiful', 'creativity', 'imagination'],
+                6: ['communication', 'entertainment', 'environment', 'information', 'international', 
+                    'organization', 'professional', 'relationship', 'understanding', 'development'],
+                7: ['architecture', 'engineering', 'photography', 'philosophy', 'psychology', 'biology', 
+                    'chemistry', 'mathematics', 'literature', 'history'],
+                8: ['extraordinary', 'magnificent', 'spectacular', 'wonderful', 'fantastic', 'incredible', 
+                    'brilliant', 'excellent', 'amazing', 'beautiful'],
+                9: ['communication', 'entertainment', 'environment', 'information', 'international', 
+                    'organization', 'professional', 'relationship', 'understanding', 'development'],
+                10: ['architecture', 'engineering', 'photography', 'philosophy', 'psychology', 'biology', 
+                     'chemistry', 'mathematics', 'literature', 'history']
+            };
+            
+            class GameScene extends Phaser.Scene {
+                constructor() {
+                    super({ key: 'GameScene' });
+                }
+                
+                preload() {
+                    this.createTextures();
+                }
+                
+                create() {
+                    bullets = this.physics.add.group();
+                    enemies = this.physics.add.group();
+                    
+                    player = this.physics.add.sprite(450, 450, 'player');
+                    player.setCollideWorldBounds(true);
+                    
+                    cursors = this.input.keyboard.createCursorKeys();
+                    
+                    this.physics.add.overlap(bullets, enemies, this.bulletHitEnemy, null, this);
+                    
+                    currentWordText = this.add.text(450, 470, '', {
+                        fontSize: '20px',
+                        fill: '#00ffcc',
+                        fontFamily: 'Orbitron',
+                        backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                        padding: { left: 8, right: 8, top: 4, bottom: 4 }
+                    }).setOrigin(0.5);
+                    
+                    updateUI();
+                    
+                    typingInput = document.getElementById('typing-input');
+                    typingInput.focus();
+                }
+                
+                update(time, delta) {
+                    if (!gameStarted || gamePaused) return;
+                    
+                    if (cursors.left.isDown) {
+                        player.setVelocityX(-200);
+                    } else if (cursors.right.isDown) {
+                        player.setVelocityX(200);
+                    } else {
+                        player.setVelocityX(0);
+                    }
+                    
+                    if (time > lastSpawnTime + spawnRate && enemiesSpawned < enemiesToSpawn) {
+                        this.spawnEnemy();
+                        lastSpawnTime = time;
+                        enemiesSpawned++;
+                        updateEnemiesRemaining();
+                    }
+                    
+                    enemies.getChildren().forEach((enemy) => {
+                        enemy.y += enemySpeed * (delta / 1000);
+                        
+                        if (enemy.wordText) {
+                            enemy.wordText.x = enemy.x;
+                            enemy.wordText.y = enemy.y - 35;
+                        }
+                        
+                        if (enemy.y > 500) {
+                            this.destroyEnemy(enemy, false);
+                            loseLife();
+                        }
+                    });
+                    
+                    bullets.getChildren().forEach(bullet => {
+                        if (bullet.y < 0) {
+                            bullet.destroy();
+                        }
+                    });
+                }
+                
+                createTextures() {
+                    const playerGraphics = this.add.graphics();
+                    playerGraphics.fillStyle(0x00ffcc, 1);
+                    playerGraphics.fillTriangle(25, 5, 15, 20, 35, 20);
+                    playerGraphics.fillStyle(0x0099ff, 1);
+                    playerGraphics.fillTriangle(10, 25, 15, 30, 20, 25);
+                    playerGraphics.fillTriangle(30, 25, 35, 30, 40, 25);
+                    playerGraphics.fillStyle(0xff00ff, 1);
+                    playerGraphics.fillTriangle(20, 35, 25, 30, 30, 35);
+                    playerGraphics.generateTexture('player', 50, 50);
+                    playerGraphics.destroy();
+                    
+                    const enemyGraphics = this.add.graphics();
+                    enemyGraphics.fillStyle(0xff00ff, 1);
+                    enemyGraphics.fillCircle(20, 20, 15);
+                    enemyGraphics.fillStyle(0x9900ff, 1);
+                    enemyGraphics.fillCircle(20, 20, 10);
+                    enemyGraphics.fillStyle(0x00ffcc, 1);
+                    enemyGraphics.fillCircle(20, 20, 5);
+                    enemyGraphics.generateTexture('enemy', 40, 40);
+                    enemyGraphics.destroy();
+                    
+                    const bulletGraphics = this.add.graphics();
+                    bulletGraphics.fillStyle(0x00ffcc, 1);
+                    bulletGraphics.fillRect(3, 0, 3, 10);
+                    bulletGraphics.fillStyle(0x0099ff, 1);
+                    bulletGraphics.fillRect(3, 10, 3, 10);
+                    bulletGraphics.generateTexture('bullet', 9, 20);
+                    bulletGraphics.destroy();
+                }
+                
+                spawnEnemy() {
+                    const x = Phaser.Math.Between(50, 850);
+                    const enemy = enemies.create(x, 0, 'enemy');
+                    
+                    const wordList = wordLists[level] || wordLists[1];
+                    const word = wordList[Phaser.Math.Between(0, wordList.length - 1)];
+                    
+                    const wordText = this.add.text(x, -35, word, {
+                        fontSize: '18px',
+                        fill: '#ffffff',
+                        fontFamily: 'Orbitron',
+                        backgroundColor: '#ff00ff',
+                        padding: { left: 6, right: 6, top: 4, bottom: 4 }
+                    }).setOrigin(0.5);
+                    
+                    enemyWords.push({
+                        enemy: enemy,
+                        word: word,
+                        remainingWord: word,
+                        wordText: wordText,
+                        completed: false
+                    });
+                    
+                    updateCurrentWord();
+                }
+                
+                destroyEnemy(enemy, addScore = true) {
+                    const enemyData = enemyWords.find(e => e.enemy === enemy);
+                    if (enemyData) {
+                        enemy.destroy();
+                        if (enemyData.wordText) enemyData.wordText.destroy();
+                        
+                        const enemyIndex = enemyWords.indexOf(enemyData);
+                        if (enemyIndex !== -1) {
+                            enemyWords.splice(enemyIndex, 1);
+                        }
+                        
+                        if (addScore) {
+                            score += 10 * level;
+                            enemiesDestroyed++;
+                            updateUI();
+                        }
+                        
+                        updateCurrentWord();
+                        updateEnemiesRemaining();
+                        
+                        if (enemiesSpawned >= enemiesToSpawn && enemies.countActive(true) === 0 && enemyWords.length === 0) {
+                            levelComplete();
+                        }
+                    }
+                }
+                
+                handleTyping(key) {
+                    if (!gameStarted || gamePaused) return;
+                    
+                    totalTyped++;
+                    
+                    let foundEnemy = null;
+                    let foundIndex = -1;
+                    
+                    for (let i = 0; i < enemyWords.length; i++) {
+                        const enemyData = enemyWords[i];
+                        if (enemyData.remainingWord.startsWith(key)) {
+                            foundEnemy = enemyData;
+                            foundIndex = i;
+                            break;
+                        }
+                    }
+                    
+                    if (foundEnemy) {
+                        correctTyped++;
+                        
+                        this.shootBullet(foundEnemy.enemy.x, foundEnemy.enemy.y);
+                        
+                        foundEnemy.remainingWord = foundEnemy.remainingWord.substring(1);
+                        foundEnemy.wordText.setText(foundEnemy.remainingWord);
+                        
+                        if (foundEnemy.remainingWord.length === 0 && !foundEnemy.completed) {
+                            foundEnemy.completed = true;
+                            
+                            setTimeout(() => {
+                                if (foundEnemy.enemy && foundEnemy.enemy.active) {
+                                    this.destroyEnemy(foundEnemy.enemy, true);
+                                }
+                            }, 300);
+                        }
+                        
+                        updateCurrentWord();
+                    } else {
+                        accuracy = Math.round((correctTyped / totalTyped) * 100);
+                        updateUI();
+                    }
+                    
+                    typingInput.value = '';
+                }
+                
+                shootBullet(targetX, targetY) {
+                    const bullet = bullets.create(player.x, player.y, 'bullet');
+                    
+                    const angle = Phaser.Math.Angle.Between(player.x, player.y, targetX, targetY);
+                    const speed = 400;
+                    
+                    bullet.setVelocity(
+                        Math.cos(angle) * speed,
+                        Math.sin(angle) * speed
+                    );
+                }
+                
+                bulletHitEnemy(bullet, enemy) {
+                    bullet.destroy();
+                }
+            }
+            
+            const config = {
+                type: Phaser.AUTO,
+                width: 900,
+                height: 500,
+                parent: 'game-canvas',
+                backgroundColor: '#000011',
+                physics: {
+                    default: 'arcade',
+                    arcade: {
+                        gravity: { y: 0 },
+                        debug: false
+                    }
+                },
+                scene: GameScene
+            };
+            
+            game = new Phaser.Game(config);
+            
+            function updateCurrentWord() {
+                let shortestWord = '';
+                let shortestLength = Infinity;
+                
+                for (const enemyData of enemyWords) {
+                    if (enemyData.remainingWord.length < shortestLength) {
+                        shortestWord = enemyData.remainingWord;
+                        shortestLength = enemyData.remainingWord.length;
+                    }
+                }
+                
+                document.getElementById('current-word').textContent = shortestWord || '';
+                
+                if (currentWordText) {
+                    currentWordText.setText(shortestWord || '');
+                }
+            }
+            
+            function updateUI() {
+                document.getElementById('score').textContent = score;
+                document.getElementById('level').textContent = level;
+                document.getElementById('lives').textContent = lives;
+                document.getElementById('accuracy').textContent = accuracy + '%';
+            }
+            
+            function updateEnemiesRemaining() {
+                const remaining = enemiesToSpawn - enemiesDestroyed;
+                document.getElementById('enemies-remaining').textContent = Math.max(0, remaining);
+            }
+            
+            function loseLife() {
+                lives--;
+                updateUI();
+                
+                if (lives <= 0) {
+                    gameOver();
+                }
+            }
+            
+            function gameOver() {
+                gameStarted = false;
+                document.getElementById('final-score').textContent = score;
+                document.getElementById('game-over').classList.remove('hidden');
+            }
+            
+            function levelComplete() {
+                gameStarted = false;
+                
+                if (level >= 10) {
+                    document.getElementById('total-score').textContent = score;
+                    document.getElementById('game-won').classList.remove('hidden');
+                } else {
+                    document.getElementById('completed-level').textContent = level;
+                    document.getElementById('level-score').textContent = score;
+                    document.getElementById('level-complete').classList.remove('hidden');
+                }
+            }
+            
+            function startGame() {
+                gameStarted = true;
+                gamePaused = false;
+                document.getElementById('game-over').classList.add('hidden');
+                document.getElementById('game-won').classList.add('hidden');
+                document.getElementById('level-complete').classList.add('hidden');
+                
+                if (lives <= 0) {
+                    resetGame();
+                }
+                
+                typingInput.focus();
+            }
+            
+            function setupLevel() {
+                const settings = levelSettings[level] || levelSettings[1];
+                enemiesToSpawn = settings.enemies;
+                enemySpeed = settings.speed;
+                spawnRate = settings.spawnRate;
+                lives = settings.lives;
+                enemiesSpawned = 0;
+                enemiesDestroyed = 0;
+                
+                updateUI();
+                updateEnemiesRemaining();
+            }
+            
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            
+            document.getElementById('pause-btn').addEventListener('click', function() {
+                if (!gameStarted) return;
+                
+                gamePaused = !gamePaused;
+                this.textContent = gamePaused ? 'متابعة' : 'إيقاف';
+                
+                if (!gamePaused) {
+                    typingInput.focus();
+                }
+            });
+            
+            document.getElementById('restart-btn').addEventListener('click', function() {
+                resetGame();
+                startGame();
+            });
+            
+            document.getElementById('restart-game-btn').addEventListener('click', function() {
+                level = 1;
+                score = 0;
+                resetGame();
+                startGame();
+            });
+            
+            document.getElementById('next-level-btn').addEventListener('click', function() {
+                level++;
+                resetGame();
+                startGame();
+            });
+            
+            function resetGame() {
+                score = level > 1 ? score : 0;
+                accuracy = 100;
+                totalTyped = 0;
+                correctTyped = 0;
+                
+                if (enemies) enemies.clear(true, true);
+                if (bullets) bullets.clear(true, true);
+                enemyWords = [];
+                
+                setupLevel();
+                updateUI();
+                updateCurrentWord();
+            }
+            
+            document.addEventListener('keydown', function(event) {
+                if (!gameStarted || gamePaused) return;
+                
+                const key = event.key.toLowerCase();
+                if (key.length === 1 && /[a-z]/.test(key)) {
+                    if (game.scene.keys.GameScene) {
+                        game.scene.keys.GameScene.handleTyping(key);
+                    }
+                }
+            });
+            
+            document.addEventListener('click', function() {
+                if (gameStarted && !gamePaused) {
+                    typingInput.focus();
+                }
+            });
+            
+            setupLevel();
+        });
+    </script>
+</body>
+</html>
